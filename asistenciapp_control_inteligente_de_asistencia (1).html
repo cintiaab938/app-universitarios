@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AsistenciApp - Control Inteligente de Asistencia</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Barra de Navegación Superior -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo y Título -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md shadow-indigo-200">
+                        <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight text-slate-900 leading-none">AsistenciApp</h1>
+                        <p class="text-xs text-slate-500 mt-0.5 hidden sm:block">Conciliación inteligente estudio y trabajo</p>
+                    </div>
+                </div>
+
+                <!-- Navegación Desktop -->
+                <nav class="hidden xl:flex space-x-1 bg-slate-100 p-1 rounded-xl">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Panel IA y Asistencia</span>
+                    </button>
+                    <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                        <span>Calendario</span>
+                    </button>
+                    <button onclick="switchTab('subjects')" id="nav-subjects" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                        <span>Asignaturas</span>
+                        <span id="subject-count-badge" class="bg-indigo-100 text-indigo-700 text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchTab('work')" id="nav-work" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                        <i data-lucide="briefcase" class="w-4 h-4"></i>
+                        <span>Turnos Trabajo</span>
+                        <span id="work-count-badge" class="bg-amber-100 text-amber-800 text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchTab('exams')" id="nav-exams" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                        <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+                        <span>Exámenes y Huecos IA</span>
+                        <span id="exam-count-badge" class="bg-rose-100 text-rose-700 text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                </nav>
+
+                <!-- Botones de Acción Rápida -->
+                <div class="flex items-center gap-2">
+                    <button onclick="loadDemoData()" title="Cargar escenario completo con clases, turnos nocturnos y exámenes" class="text-xs sm:text-sm flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium transition-colors shadow-sm">
+                        <i data-lucide="wand-2" class="w-4 h-4 text-indigo-600"></i>
+                        <span class="hidden sm:inline">Cargar Demo</span>
+                        <span class="sm:hidden">Demo</span>
+                    </button>
+                    <button onclick="openSubjectModal()" class="text-xs sm:text-sm flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition-colors shadow-sm shadow-indigo-200">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Nueva Clase</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navegación Móvil / Tablet -->
+        <div class="xl:hidden flex border-t border-slate-100 bg-white px-1.5 py-1.5 justify-around gap-1 overflow-x-auto">
+            <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mob-nav-btn flex-1 min-w-[64px] flex flex-col items-center py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-indigo-600 bg-indigo-50/70">
+                <i data-lucide="sparkles" class="w-4 h-4 mb-0.5"></i>
+                <span>Panel IA</span>
+            </button>
+            <button onclick="switchTab('calendar')" id="mob-nav-calendar" class="mob-nav-btn flex-1 min-w-[64px] flex flex-col items-center py-1.5 rounded-lg text-[10px] sm:text-[11px] font-medium text-slate-500">
+                <i data-lucide="calendar-days" class="w-4 h-4 mb-0.5"></i>
+                <span>Calendario</span>
+            </button>
+            <button onclick="switchTab('subjects')" id="mob-nav-subjects" class="mob-nav-btn flex-1 min-w-[64px] flex flex-col items-center py-1.5 rounded-lg text-[10px] sm:text-[11px] font-medium text-slate-500">
+                <i data-lucide="book-open" class="w-4 h-4 mb-0.5"></i>
+                <span>Clases</span>
+            </button>
+            <button onclick="switchTab('work')" id="mob-nav-work" class="mob-nav-btn flex-1 min-w-[64px] flex flex-col items-center py-1.5 rounded-lg text-[10px] sm:text-[11px] font-medium text-slate-500">
+                <i data-lucide="briefcase" class="w-4 h-4 mb-0.5"></i>
+                <span>Trabajo</span>
+            </button>
+            <button onclick="switchTab('exams')" id="mob-nav-exams" class="mob-nav-btn flex-1 min-w-[64px] flex flex-col items-center py-1.5 rounded-lg text-[10px] sm:text-[11px] font-medium text-slate-500">
+                <i data-lucide="brain-circuit" class="w-4 h-4 mb-0.5"></i>
+                <span>Exámenes IA</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Estado Vacío Inicial -->
+        <div id="empty-state" class="hidden bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 text-center max-w-2xl mx-auto my-8 shadow-sm fade-in">
+            <div class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <i data-lucide="calendar-plus" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-900 mb-2">Organiza tus estudios, turnos y exámenes</h2>
+            <p class="text-slate-600 mb-8 max-w-md mx-auto">
+                Añade tus asignaturas, marca tus turnos laborales de lunes a domingo y consulta los días que faltan para cada examen junto con tus mejores horas de estudio.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="openSubjectModal()" class="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-md shadow-indigo-200 transition-all">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    <span>Añadir primera clase</span>
+                </button>
+                <button onclick="loadDemoData()" class="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold transition-all">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600"></i>
+                    <span>Cargar Demo Completo</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- VISTA 1: PANEL IA Y CONCILIACIÓN DE ASISTENCIA -->
+        <section id="view-dashboard" class="space-y-6 fade-in">
+            <!-- KPIs Globales -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Asistencia Global</span>
+                        <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="pie-chart" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpi-global-rate" class="text-2xl sm:text-3xl font-extrabold text-slate-900">100%</span>
+                        <span class="text-xs text-slate-500">sobre evaluadas</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Margen de Faltas</span>
+                        <div class="p-2 bg-amber-50 text-amber-600 rounded-lg"><i data-lucide="shield-alert" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpi-remaining-margin" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
+                        <span class="text-xs text-slate-500">faltas disponibles</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Alertas de Descanso</span>
+                        <div class="p-2 bg-rose-50 text-rose-600 rounded-lg"><i data-lucide="moon" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpi-sleep-conflicts" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
+                        <span class="text-xs text-slate-500">choques turno/clase</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Próximo Examen</span>
+                        <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="timer" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpi-next-exam-days" class="text-2xl sm:text-3xl font-extrabold text-slate-900">--</span>
+                        <button onclick="switchTab('exams')" class="text-xs font-semibold text-indigo-600 hover:underline">Ver plan IA &rarr;</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid Principal: Asistente IA de Conciliación + Registro Rápido -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 text-white shadow-xl border border-indigo-500/20">
+                        <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-200 text-xs font-semibold mb-2 border border-indigo-400/30">
+                                    <i data-lucide="brain-circuit" class="w-3.5 h-3.5 text-amber-400"></i>
+                                    Asistente IA de Conciliación y Descanso
+                                </span>
+                                <h2 class="text-xl sm:text-2xl font-bold">Planificación Óptima Estudio ↔ Trabajo</h2>
+                                <p class="text-slate-300 text-xs sm:text-sm mt-1">
+                                    Cruza tus salidas nocturnas, exámenes y margen de faltas para decidir cuándo ir o descansar.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 mb-4" id="ai-filter-pills">
+                            <button onclick="setAiFilter('all')" class="ai-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-900 transition-all">Todas</button>
+                            <button onclick="setAiFilter('rest')" class="ai-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition-all">Sugerencias de descanso</button>
+                            <button onclick="setAiFilter('optimal')" class="ai-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition-all">Días ideales para ir</button>
+                            <button onclick="setAiFilter('critical')" class="ai-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition-all">Alertas críticas</button>
+                        </div>
+
+                        <div id="smart-recommendations-list" class="space-y-3"></div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-5">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">Margen de Faltas por Asignatura</h3>
+                                <p class="text-xs text-slate-500">Controla cuántas veces puedes faltar sin perder la evaluación continua</p>
+                            </div>
+                        </div>
+                        <div id="subject-progress-list" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-600"></i>
+                                    <span>Registro Rápido de Asistencia</span>
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Incluye aviso de descanso previo y exámenes</p>
+                            </div>
+                            <button onclick="switchTab('calendar')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
+                                Calendario &rarr;
+                            </button>
+                        </div>
+
+                        <div id="quick-sessions-list" class="space-y-3 max-h-[620px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 2: CALENDARIO MENSUAL -->
+        <section id="view-calendar" class="hidden space-y-6 fade-in">
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-6 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div class="flex items-center gap-3">
+                        <h2 id="calendar-month-title" class="text-xl sm:text-2xl font-bold text-slate-900 capitalize">Noviembre 2026</h2>
+                        <div class="flex items-center bg-slate-100 rounded-xl p-1">
+                            <button onclick="changeMonth(-1)" class="p-1.5 hover:bg-white rounded-lg text-slate-600 hover:text-slate-900 transition-all" title="Mes anterior">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <button onclick="goToToday()" class="px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-white rounded-lg transition-all">
+                                Hoy
+                            </button>
+                            <button onclick="changeMonth(1)" class="p-1.5 hover:bg-white rounded-lg text-slate-600 hover:text-slate-900 transition-all" title="Mes siguiente">
+                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Asistida</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Falta</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Justificada</span>
+                        <span class="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[11px]"><i data-lucide="briefcase" class="w-3 h-3"></i> Turno</span>
+                        <span class="flex items-center gap-1 px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-[11px]">★ Examen</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-3 border-b border-slate-100" id="calendar-subject-filters"></div>
+
+                <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    <div class="py-2">Lun</div>
+                    <div class="py-2">Mar</div>
+                    <div class="py-2">Mié</div>
+                    <div class="py-2">Jue</div>
+                    <div class="py-2">Vie</div>
+                    <div class="py-2">Sáb</div>
+                    <div class="py-2">Dom</div>
+                </div>
+
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+            </div>
+        </section>
+
+        <!-- VISTA 3: MIS ASIGNATURAS -->
+        <section id="view-subjects" class="hidden space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Mis Asignaturas y Horarios</h2>
+                    <p class="text-sm text-slate-500">Configura tus clases y reglas de asistencia para generar el calendario automáticamente.</p>
+                </div>
+                <button onclick="openSubjectModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Añadir Asignatura</span>
+                </button>
+            </div>
+
+            <div id="subjects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- VISTA 4: TURNOS DE TRABAJO (CALENDARIO SEMANAL LUNES A DOMINGO + IMPORTACIÓN) -->
+        <section id="view-work" class="hidden space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Turnos de Trabajo (Lunes a Domingo)</h2>
+                    <p class="text-sm text-slate-500">Haz clic sobre cualquier día de la semana para asignar o quitar turnos fácilmente, o sincroniza desde Google Sheets/CSV.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="copyCurrentWeekToNextWeeks(4)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                        <i data-lucide="copy-plus" class="w-4 h-4"></i>
+                        <span>Copiar semana a próximas 4 semanas</span>
+                    </button>
+                    <button onclick="clearAllWorkShifts()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs sm:text-sm font-medium transition-all">
+                        <i data-lucide="trash" class="w-4 h-4"></i>
+                        <span>Limpiar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Interactivo Semanal Visual (Lunes a Domingo) -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                    <!-- Navegación de Semana -->
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center bg-slate-100 rounded-xl p-1">
+                            <button onclick="changeWorkWeek(-1)" class="p-1.5 hover:bg-white rounded-lg text-slate-600 hover:text-slate-900 transition-all" title="Semana anterior">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <button onclick="resetWorkWeekToCurrent()" class="px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-white rounded-lg transition-all">
+                                Esta semana
+                            </button>
+                            <button onclick="changeWorkWeek(1)" class="p-1.5 hover:bg-white rounded-lg text-slate-600 hover:text-slate-900 transition-all" title="Semana siguiente">
+                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <h3 id="work-week-range-label" class="text-base sm:text-lg font-bold text-slate-900">Semana del ...</h3>
+                    </div>
+
+                    <!-- Selector de Plantilla Rápida de Turno -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">Turno a asignar al clic:</span>
+                        <button type="button" onclick="selectShiftPreset('night')" id="preset-night" class="shift-preset-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-amber-300 ring-2 ring-amber-400 transition-all">
+                            🌙 Noche (17:00 → 01:00)
+                        </button>
+                        <button type="button" onclick="selectShiftPreset('afternoon')" id="preset-afternoon" class="shift-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">
+                            🌇 Tarde (15:00 → 23:00)
+                        </button>
+                        <button type="button" onclick="selectShiftPreset('morning')" id="preset-morning" class="shift-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">
+                            ☀️ Mañana (08:00 → 14:00)
+                        </button>
+                        <button type="button" onclick="selectShiftPreset('custom')" id="preset-custom" class="shift-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">
+                            ⚙️ Personalizado
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Controles de Hora Personalizada / Etiqueta Activa -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70 items-end">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Hora Entrada</label>
+                        <input type="time" id="active-shift-start" value="17:00" onchange="selectShiftPreset('custom')" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Hora Salida</label>
+                        <input type="time" id="active-shift-end" value="01:00" onchange="selectShiftPreset('custom')" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Etiqueta del turno</label>
+                        <input type="text" id="active-shift-label" value="Turno Noche" placeholder="Ej. Cierre, Hostelería..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="text-xs text-slate-600 bg-white px-3 py-2 rounded-xl border border-slate-200 flex items-center gap-2">
+                        <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                        <span>Haz clic en un día para añadir el turno o en la <strong>×</strong> de un turno para borrarlo.</span>
+                    </div>
+                </div>
+
+                <!-- Cuadrícula Semanal de Lunes a Domingo -->
+                <div id="weekly-work-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                    <!-- Generado dinámicamente de Lunes a Domingo -->
+                </div>
+            </div>
+
+            <!-- Importación Automática (Google Drive / Sheets / CSV / Texto) -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <i data-lucide="cloud-download" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Importación Automática desde Google Drive / Sheets / CSV</h3>
+                        <p class="text-xs text-slate-500">Pega un enlace público de hoja de cálculo, sube un archivo .csv/.ics o pega tu cuadrante</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-2.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Enlace Google Sheets / CSV</label>
+                        <input type="url" id="gdrive-url-input" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <button onclick="syncFromGoogleLink()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>Sincronizar Enlace</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-2.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Subir archivo (.CSV o .ICS)</label>
+                        <input type="file" id="work-file-input" accept=".csv,.txt,.ics" onchange="handleWorkFileUpload(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-100 file:text-indigo-700 hover:file:bg-indigo-200 cursor-pointer">
+                        <p class="text-[11px] text-slate-500">Columnas esperadas: <code class="bg-slate-200/70 px-1 rounded">Fecha, Entrada, Salida</code></p>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Pegar texto rápido</label>
+                            <button type="button" onclick="fillSamplePasteText()" class="text-[11px] font-semibold text-indigo-600 hover:underline">Ejemplo</button>
+                        </div>
+                        <textarea id="work-paste-area" rows="2" placeholder="2026-11-27, 17:00, 01:00" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono bg-white outline-none"></textarea>
+                        <button onclick="parsePastedShifts()" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                            Añadir Turnos Pegados
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 5: EXÁMENES Y HUECOS DE ESTUDIO IA -->
+        <section id="view-exams" class="hidden space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Exámenes y Huecos Ideales de Estudio IA</h2>
+                    <p class="text-sm text-slate-500">Consulta cuántos días faltan para cada examen y qué horas libres tienes entre clases y trabajo sin sacrificar tu descanso.</p>
+                </div>
+                <button onclick="openExamModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm shadow-rose-200 transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Añadir Examen / Prueba</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Columna Izquierda (5 cols): Cuenta Regresiva de Exámenes -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+                        <h3 class="text-lg font-bold text-slate-900 mb-1 flex items-center gap-2">
+                            <i data-lucide="hourglass" class="w-5 h-5 text-rose-600"></i>
+                            <span>Cuenta Regresiva de Exámenes</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 mb-4">Días naturales restantes hasta cada prueba evaluativa</p>
+                        <div id="exams-countdown-list" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha (7 cols): Detector IA de Franjas Ideales para Estudiar -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-900 rounded-3xl p-6 text-white shadow-xl border border-indigo-500/20">
+                        <div class="flex items-start justify-between gap-3 mb-4">
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-2 border border-emerald-400/30">
+                                    <i data-lucide="clock-8" class="w-3.5 h-3.5"></i>
+                                    Motor IA de Huecos de Estudio
+                                </span>
+                                <h3 class="text-xl font-bold">Mejores Horas para Estudiar Entre Clases y Trabajo</h3>
+                                <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                                    Calculamos huecos reales de estudio (mínimo 90 min) respetando tus horas de clase, horarios de trabajo y al menos 8 horas de sueño tras turnos nocturnos.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div id="ai-study-slots-list" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL 1: CREAR / EDITAR ASIGNATURA -->
+    <div id="subject-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 my-auto fade-in">
+            <div class="flex items-center justify-between mb-6">
+                <h3 id="modal-subject-title" class="text-xl font-bold text-slate-900">Nueva Asignatura</h3>
+                <button onclick="closeSubjectModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="subject-form" onsubmit="saveSubject(event)" class="space-y-5">
+                <input type="hidden" id="subject-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nombre de la Asignatura *</label>
+                        <input type="text" id="subject-name" required placeholder="Ej. Cálculo II, Bases de Datos..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Color</label>
+                        <input type="color" id="subject-color" value="#4f46e5" class="w-full h-[42px] rounded-xl cursor-pointer border border-slate-200 p-1 bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Días de clase a la semana *</label>
+                    <div class="grid grid-cols-6 gap-2" id="days-selector">
+                        <label class="cursor-pointer"><input type="checkbox" name="days" value="1" class="peer sr-only"><div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Lun</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="days" value="2" class="peer sr-only"><div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Mar</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="days" value="3" class="peer sr-only"><div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Mié</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="days" value="4" class="peer sr-only"><div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Jue</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="days" value="5" class="peer sr-only"><div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Vie</div></label>
+                        <label class="cursor-pointer"><input type="checkbox" name="days" value="6" class="peer sr-only"><div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition-all">Sáb</div></label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Hora de Inicio</label>
+                        <input type="time" id="subject-start-time" value="09:00" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Hora de Fin</label>
+                        <input type="time" id="subject-end-time" value="11:00" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Inicio del Curso *</label>
+                        <input type="date" id="subject-start-date" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Fin del Curso *</label>
+                        <input type="date" id="subject-end-date" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm outline-none">
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Requisito de Asistencia</label>
+                        <select id="subject-rule-type" onchange="toggleRuleInput()" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-slate-700 outline-none">
+                            <option value="percentage">Porcentaje mínimo (%)</option>
+                            <option value="max_absences">Nº máximo de faltas</option>
+                        </select>
+                    </div>
+
+                    <div id="rule-percentage-box">
+                        <div class="flex items-center justify-between text-sm mb-1">
+                            <span class="text-slate-600">Asistencia mínima obligatoria:</span>
+                            <span id="percentage-display" class="font-bold text-indigo-600">80%</span>
+                        </div>
+                        <input type="range" id="subject-min-percentage" min="50" max="100" step="5" value="80" oninput="document.getElementById('percentage-display').textContent = this.value + '%'" class="w-full accent-indigo-600 cursor-pointer">
+                    </div>
+
+                    <div id="rule-max-box" class="hidden">
+                        <label class="block text-xs text-slate-600 mb-1">Máximo de faltas permitidas en todo el curso:</label>
+                        <input type="number" id="subject-max-absences" min="0" max="50" value="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeSubjectModal()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold">Cancelar</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-200">Guardar Asignatura</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: AÑADIR EXAMEN / PRUEBA EVALUATIVA -->
+    <div id="exam-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 my-auto fade-in">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-xl font-bold text-slate-900">Nuevo Examen o Prueba</h3>
+                <button onclick="closeExamModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveExam(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Asignatura *</label>
+                    <select id="exam-subject-id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-rose-500"></select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Título de la prueba *</label>
+                    <input type="text" id="exam-title" required placeholder="Ej. Parcial de SQL, Examen Final..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-rose-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Fecha del examen *</label>
+                        <input type="date" id="exam-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Carga de estudio</label>
+                        <select id="exam-weight" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                            <option value="media">Media (Parcial / Práctica)</option>
+                            <option value="alta">Alta (Final / Global)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-3">
+                    <button type="button" onclick="closeExamModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm">Guardar Examen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: GESTIONAR DÍA EN CALENDARIO MENSUAL -->
+    <div id="session-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 my-auto fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <span id="session-modal-date" class="text-xs font-bold uppercase tracking-wider text-indigo-600"></span>
+                    <h3 class="text-xl font-bold text-slate-900 mt-0.5">Detalle del Día</h3>
+                </div>
+                <button onclick="closeSessionModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="session-modal-work-context" class="mb-4"></div>
+            <div id="session-modal-list" class="space-y-4 max-h-[58vh] overflow-y-auto pr-1"></div>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 flex justify-end">
+                <button onclick="closeSessionModal()" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Listo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: CONFIRMACIÓN DE BORRADO -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1">¿Eliminar asignatura?</h3>
+            <p class="text-sm text-slate-500 mb-6">Se borrarán los registros de asistencia y exámenes asociados a esta clase.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancelar</button>
+                <button id="confirm-delete-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 shadow-sm">Sí, eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL Y PERSISTENCIA
+        // =========================================================================
+        const STORAGE_KEY_SUBJECTS = 'asistenciapp_subjects_v3';
+        const STORAGE_KEY_RECORDS = 'asistenciapp_records_v3';
+        const STORAGE_KEY_WORK = 'asistenciapp_work_v3';
+        const STORAGE_KEY_EXAMS = 'asistenciapp_exams_v3';
+
+        const TODAY = new Date();
+        TODAY.setHours(0, 0, 0, 0);
+
+        let state = {
+            subjects: [],
+            records: {},
+            workShifts: [],
+            exams: [],
+            currentTab: 'dashboard',
+            aiFilter: 'all',
+            calendarYear: TODAY.getFullYear(),
+            calendarMonth: TODAY.getMonth(),
+            calendarFilterSubjectId: 'all',
+            workWeekOffset: 0,
+            activeShiftPreset: 'night',
+            subjectToDelete: null
+        };
+
+        const DAYS_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        const DAYS_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        const MONTHS_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+        window.onload = function () {
+            loadFromStorage();
+            setDefaultFormDates();
+            renderAll();
+            lucide.createIcons();
+        };
+
+        function loadFromStorage() {
+            try {
+                const s = localStorage.getItem(STORAGE_KEY_SUBJECTS);
+                const r = localStorage.getItem(STORAGE_KEY_RECORDS);
+                const w = localStorage.getItem(STORAGE_KEY_WORK);
+                const e = localStorage.getItem(STORAGE_KEY_EXAMS);
+                if (s) state.subjects = JSON.parse(s);
+                if (r) state.records = JSON.parse(r);
+                if (w) state.workShifts = JSON.parse(w);
+                if (e) state.exams = JSON.parse(e);
+            } catch (err) {
+                console.error('Error cargando datos:', err);
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_SUBJECTS, JSON.stringify(state.subjects));
+                localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(state.records));
+                localStorage.setItem(STORAGE_KEY_WORK, JSON.stringify(state.workShifts));
+                localStorage.setItem(STORAGE_KEY_EXAMS, JSON.stringify(state.exams));
+            } catch (err) {
+                console.error('Error guardando datos:', err);
+            }
+        }
+
+        function setDefaultFormDates() {
+            const year = TODAY.getFullYear();
+            const month = TODAY.getMonth();
+            document.getElementById('subject-start-date').value = month >= 7 ? `${year}-09-07` : `${year}-02-01`;
+            document.getElementById('subject-end-date').value = month >= 7 ? `${year + 1}-01-22` : `${year}-06-15`;
+
+            const nextWeek = new Date(TODAY);
+            nextWeek.setDate(TODAY.getDate() + 7);
+            document.getElementById('exam-date').value = formatDateISO(nextWeek);
+        }
+
+        // =========================================================================
+        // UTILIDADES DE FECHA Y HORA
+        // =========================================================================
+        function formatDateISO(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseDateISO(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            dt.setHours(0, 0, 0, 0);
+            return dt;
+        }
+
+        function timeToMinutes(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function minutesToTime(mins) {
+            const clamped = Math.max(0, Math.min(24 * 60, Math.round(mins)));
+            const h = Math.floor(clamped / 60) % 24;
+            const m = clamped % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function isShiftOvernight(startTime, endTime) {
+            return timeToMinutes(endTime) <= timeToMinutes(startTime);
+        }
+
+        function getShiftStartDateTime(shift) {
+            const dt = parseDateISO(shift.date);
+            const [h, m] = shift.startTime.split(':').map(Number);
+            dt.setHours(h, m, 0, 0);
+            return dt;
+        }
+
+        function getShiftEndDateTime(shift) {
+            const dt = parseDateISO(shift.date);
+            if (isShiftOvernight(shift.startTime, shift.endTime)) {
+                dt.setDate(dt.getDate() + 1);
+            }
+            const [h, m] = shift.endTime.split(':').map(Number);
+            dt.setHours(h, m, 0, 0);
+            return dt;
+        }
+
+        function getClassStartDateTime(session) {
+            const dt = parseDateISO(session.dateStr);
+            const [h, m] = session.startTime.split(':').map(Number);
+            dt.setHours(h, m, 0, 0);
+            return dt;
+        }
+
+        function getMondayOfWeek(refDate, weekOffset = 0) {
+            const d = new Date(refDate);
+            const day = d.getDay();
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            d.setDate(d.getDate() + diffToMonday + weekOffset * 7);
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        // =========================================================================
+        // ESCENARIO DEMO COMPLETO
+        // =========================================================================
+        function loadDemoData() {
+            const start = new Date(TODAY);
+            start.setMonth(TODAY.getMonth() - 1);
+            start.setDate(1);
+            const end = new Date(TODAY);
+            end.setMonth(TODAY.getMonth() + 2);
+            end.setDate(28);
+
+            const demoSubjects = [
+                {
+                    id: 'sub_1',
+                    name: 'Algoritmos y Estructuras',
+                    color: '#4f46e5',
+                    days: [1, 3],
+                    startTime: '09:00',
+                    endTime: '11:00',
+                    startDate: formatDateISO(start),
+                    endDate: formatDateISO(end),
+                    ruleType: 'percentage',
+                    minPercentage: 80,
+                    maxAbsences: 4
+                },
+                {
+                    id: 'sub_2',
+                    name: 'Bases de Datos',
+                    color: '#0d9488',
+                    days: [1, 4],
+                    startTime: '11:30',
+                    endTime: '13:30',
+                    startDate: formatDateISO(start),
+                    endDate: formatDateISO(end),
+                    ruleType: 'percentage',
+                    minPercentage: 85,
+                    maxAbsences: 3
+                },
+                {
+                    id: 'sub_3',
+                    name: 'Ingeniería del Software',
+                    color: '#e11d48',
+                    days: [2, 4],
+                    startTime: '09:30',
+                    endTime: '11:30',
+                    startDate: formatDateISO(start),
+                    endDate: formatDateISO(end),
+                    ruleType: 'max_absences',
+                    minPercentage: 80,
+                    maxAbsences: 3
+                }
+            ];
+
+            state.subjects = demoSubjects;
+            state.records = {};
+            state.workShifts = [];
+
+            // Asistencias pasadas
+            demoSubjects.forEach((sub) => {
+                const sessions = generateSessionsForSubject(sub);
+                let absCount = 0;
+                sessions.forEach((sess, idx) => {
+                    if (sess.dateObj < TODAY) {
+                        const key = `${sub.id}_${sess.dateStr}`;
+                        if (sub.id === 'sub_3' && absCount < 2 && idx % 2 === 1) {
+                            state.records[key] = { status: 'absent', note: '', isExam: false };
+                            absCount++;
+                        } else {
+                            state.records[key] = { status: 'attended', note: '', isExam: false };
+                        }
+                    }
+                });
+            });
+
+            // Turnos laborales en las próximas semanas (incluyendo cierres nocturnos 17:00 -> 01:00)
+            const monday = getMondayOfWeek(TODAY, 0);
+            for (let i = -3; i < 28; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                const dow = d.getDay();
+                const dStr = formatDateISO(d);
+                if (dow === 2) {
+                    state.workShifts.push({
+                        id: 'wrk_' + dStr,
+                        date: dStr,
+                        startTime: '17:00',
+                        endTime: '01:00',
+                        endsNextDay: true,
+                        label: 'Turno Noche'
+                    });
+                } else if (dow === 4) {
+                    state.workShifts.push({
+                        id: 'wrk_' + dStr,
+                        date: dStr,
+                        startTime: '17:00',
+                        endTime: '22:30',
+                        endsNextDay: false,
+                        label: 'Turno Tarde'
+                    });
+                }
+            }
+
+            // Exámenes futuros para la cuenta regresiva IA
+            const ex1 = new Date(TODAY); ex1.setDate(TODAY.getDate() + 5);
+            const ex2 = new Date(TODAY); ex2.setDate(TODAY.getDate() + 11);
+            const ex3 = new Date(TODAY); ex3.setDate(TODAY.getDate() + 18);
+
+            state.exams = [
+                { id: 'ex_1', subjectId: 'sub_1', title: 'Parcial de Complejidad y Árboles', date: formatDateISO(ex1), weight: 'alta' },
+                { id: 'ex_2', subjectId: 'sub_2', title: 'Examen Práctico SQL y Transacciones', date: formatDateISO(ex2), weight: 'media' },
+                { id: 'ex_3', subjectId: 'sub_3', title: 'Defensa de Arquitectura del Sistema', date: formatDateISO(ex3), weight: 'alta' }
+            ];
+
+            saveToStorage();
+            renderAll();
+            showToast('¡Demo cargado! Explora Turnos Trabajo y Exámenes y Huecos IA.', 'success');
+        }
+
+        // =========================================================================
+        // ANÁLISIS DE DESCANSO, ASISTENCIA, EXÁMENES Y HUECOS DE ESTUDIO IA
+        // =========================================================================
+        function analyzeRestBeforeSession(session) {
+            const classStart = getClassStartDateTime(session);
+            let closestShift = null;
+            let minGapHours = Infinity;
+            let overlapConflict = false;
+
+            state.workShifts.forEach(shift => {
+                const shiftStart = getShiftStartDateTime(shift);
+                const shiftEnd = getShiftEndDateTime(shift);
+                const classEnd = new Date(classStart);
+                const [eh, em] = session.endTime.split(':').map(Number);
+                classEnd.setHours(eh, em, 0, 0);
+
+                if (shiftStart < classEnd && shiftEnd > classStart) {
+                    overlapConflict = true;
+                    closestShift = shift;
+                    minGapHours = 0;
+                    return;
+                }
+                if (shiftEnd <= classStart) {
+                    const diffHours = (classStart - shiftEnd) / (1000 * 60 * 60);
+                    if (diffHours <= 18 && diffHours < minGapHours) {
+                        minGapHours = diffHours;
+                        closestShift = shift;
+                    }
+                }
+            });
+
+            if (!closestShift) {
+                return { hasConflict: false, gapHours: null, shift: null, overlapConflict: false };
+            }
+            const gapHours = Math.round(minGapHours * 10) / 10;
+            return {
+                hasConflict: overlapConflict || gapHours < 9,
+                gapHours,
+                shift: closestShift,
+                overlapConflict
+            };
+        }
+
+        function generateSessionsForSubject(subject) {
+            const sessions = [];
+            const start = parseDateISO(subject.startDate);
+            const end = parseDateISO(subject.endDate);
+            const current = new Date(start);
+
+            while (current <= end) {
+                if (subject.days.includes(current.getDay())) {
+                    const dateStr = formatDateISO(current);
+                    const rec = state.records[`${subject.id}_${dateStr}`] || { status: 'pending', note: '', isExam: false };
+                    const hasExamOnDate = state.exams.some(ex => ex.subjectId === subject.id && ex.date === dateStr);
+
+                    const sess = {
+                        subjectId: subject.id,
+                        subjectName: subject.name,
+                        color: subject.color,
+                        dateStr,
+                        dateObj: new Date(current),
+                        dayOfWeek: current.getDay(),
+                        startTime: subject.startTime,
+                        endTime: subject.endTime,
+                        status: rec.status,
+                        note: rec.note || '',
+                        isExam: Boolean(rec.isExam || hasExamOnDate)
+                    };
+                    sess.restAnalysis = analyzeRestBeforeSession(sess);
+                    sessions.push(sess);
+                }
+                current.setDate(current.getDate() + 1);
+            }
+            return sessions;
+        }
+
+        function calculateSubjectStats(subject) {
+            const sessions = generateSessionsForSubject(subject);
+            let attended = 0, absent = 0, justified = 0;
+            sessions.forEach(s => {
+                if (s.status === 'attended') attended++;
+                else if (s.status === 'absent') absent++;
+                else if (s.status === 'justified') justified++;
+            });
+
+            let maxAllowedAbsences = 0;
+            if (subject.ruleType === 'max_absences') {
+                maxAllowedAbsences = parseInt(subject.maxAbsences, 10) || 0;
+            } else {
+                const minPct = parseInt(subject.minPercentage, 10) || 80;
+                const minReq = Math.ceil(sessions.length * (minPct / 100));
+                maxAllowedAbsences = Math.max(0, sessions.length - minReq);
+            }
+
+            const remainingAbsences = maxAllowedAbsences - absent;
+            const evalCount = attended + absent;
+            const currentAttendanceRate = evalCount > 0 ? Math.round((attended / evalCount) * 100) : 100;
+
+            return {
+                subject, sessions, totalSessions: sessions.length,
+                attended, absent, justified, maxAllowedAbsences,
+                remainingAbsences, currentAttendanceRate
+            };
+        }
+
+        function generateSmartRecommendations(allStats) {
+            const recs = [];
+
+            allStats.forEach(st => {
+                const upcoming = st.sessions.filter(s => s.dateObj >= TODAY && s.status === 'pending');
+                upcoming.forEach(sess => {
+                    const rest = sess.restAnalysis;
+                    if (rest && rest.hasConflict) {
+                        const shiftDay = DAYS_NAMES[parseDateISO(rest.shift.date).getDay()];
+                        const classDay = DAYS_NAMES[sess.dayOfWeek];
+                        const dateShort = `${sess.dateObj.getDate()} ${MONTHS_NAMES[sess.dateObj.getMonth()].slice(0, 3)}`;
+                        const alt = upcoming.find(a => a.dateStr > sess.dateStr && (!a.restAnalysis || !a.restAnalysis.hasConflict));
+                        const altMsg = alt
+                            ? `Te conviene más asistir el ${DAYS_NAMES[alt.dayOfWeek]} ${alt.dateObj.getDate()} ${MONTHS_NAMES[alt.dateObj.getMonth()].slice(0, 3)} con descanso completo.`
+                            : '';
+
+                        if (sess.isExam || st.remainingAbsences <= 0) {
+                            recs.push({
+                                category: 'critical',
+                                priority: 1,
+                                badge: sess.isExam ? 'EXAMEN ESE DÍA' : '0 FALTAS DE MARGEN',
+                                badgeStyle: 'bg-rose-500 text-white',
+                                icon: 'alert-octagon',
+                                title: `No faltes el ${classDay} ${dateShort} a ${sess.subjectName}`,
+                                desc: `Sales a las ${rest.shift.endTime} (${shiftDay}) y la clase es a las ${sess.startTime} (${rest.gapHours}h de margen). Prioriza asistir por ${sess.isExam ? 'prueba evaluativa' : 'no tener margen de faltas'}.`,
+                                actionBtn: null
+                            });
+                        } else {
+                            recs.push({
+                                category: 'rest',
+                                priority: 2,
+                                badge: `DESCANSO · ${rest.gapHours}H LIBRES`,
+                                badgeStyle: 'bg-amber-400 text-slate-950',
+                                icon: 'moon',
+                                title: `Mejor descansa el ${classDay} ${dateShort} en ${sess.subjectName}`,
+                                desc: `Sales el ${shiftDay} a las ${rest.shift.endTime} y entras a las ${sess.startTime}. Sin examen ni urgencia de margen (te quedarían ${st.remainingAbsences - 1} faltas). ${altMsg}`,
+                                actionBtn: {
+                                    label: 'Marcar falta planificada por descanso',
+                                    subjectId: sess.subjectId,
+                                    dateStr: sess.dateStr,
+                                    note: `Descanso tras turno (${rest.shift.startTime}-${rest.shift.endTime})`
+                                }
+                            });
+                        }
+                    }
+                });
+            });
+
+            // Día ideal con varias clases agrupadas y buen descanso
+            const checked = new Set();
+            const goodDays = [];
+            allStats.forEach(st => {
+                st.sessions.forEach(s => {
+                    if (s.dateObj >= TODAY && s.status === 'pending' && !checked.has(s.dateStr)) {
+                        checked.add(s.dateStr);
+                        const sameDay = [];
+                        allStats.forEach(st2 => st2.sessions.forEach(s2 => { if (s2.dateStr === s.dateStr) sameDay.push(s2); }));
+                        if (sameDay.length >= 2 && !sameDay.some(c => c.restAnalysis && c.restAnalysis.hasConflict)) {
+                            goodDays.push({ dateObj: s.dateObj, classes: sameDay });
+                        }
+                    }
+                });
+            });
+            goodDays.sort((a, b) => a.dateObj - b.dateObj);
+            if (goodDays.length > 0) {
+                const best = goodDays[0];
+                recs.push({
+                    category: 'optimal',
+                    priority: 3,
+                    badge: 'DÍA IDEAL PARA IR',
+                    badgeStyle: 'bg-emerald-400 text-slate-950',
+                    icon: 'zap',
+                    title: `Aprovecha el ${DAYS_NAMES[best.dateObj.getDay()]} ${best.dateObj.getDate()} de ${MONTHS_NAMES[best.dateObj.getMonth()]}`,
+                    desc: `Tienes buen descanso previo y ${best.classes.length} clases seguidas (${best.classes.map(c => c.subjectName).join(' + ')}).`,
+                    actionBtn: null
+                });
+            }
+
+            return recs.sort((a, b) => a.priority - b.priority);
+        }
+
+        // Calcula franjas reales de estudio diarias respetando clases, trabajo y sueño tras turnos nocturnos
+        function computeDailyStudySlots(daysAhead = 7) {
+            const slots = [];
+            const allSessions = [];
+            state.subjects.forEach(sub => allSessions.push(...generateSessionsForSubject(sub)));
+
+            for (let i = 0; i < daysAhead; i++) {
+                const d = new Date(TODAY);
+                d.setDate(TODAY.getDate() + i);
+                const dateStr = formatDateISO(d);
+                const prevDate = new Date(d);
+                prevDate.setDate(d.getDate() - 1);
+                const prevDateStr = formatDateISO(prevDate);
+
+                // Comprobar si hubo turno nocturno la noche anterior que terminó de madrugada hoy
+                let earliestWakeMins = 8 * 60; // Por defecto 08:00
+                let sleepWarning = null;
+                state.workShifts.forEach(w => {
+                    if (w.date === prevDateStr && isShiftOvernight(w.startTime, w.endTime)) {
+                        const wakeMins = timeToMinutes(w.endTime);
+                        // Si terminó de madrugada (ej 01:00 AM), recomendamos despertar tras al menos 7-8h de sueño
+                        const recommendedStartMins = Math.max(wakeMins + 8 * 60, 9 * 60 + 30);
+                        if (recommendedStartMins > earliestWakeMins) {
+                            earliestWakeMins = recommendedStartMins;
+                            sleepWarning = `Saliste a las ${w.endTime} de madrugada: franja ajustada para dormir primero.`;
+                        }
+                    }
+                });
+
+                // Intervalos ocupados del día (en minutos desde 00:00)
+                const busy = [];
+                // Bloqueo inicial hasta despertar/descanso
+                busy.push([0, earliestWakeMins]);
+
+                // Clases de hoy
+                allSessions.filter(s => s.dateStr === dateStr).forEach(s => {
+                    busy.push([timeToMinutes(s.startTime), timeToMinutes(s.endTime)]);
+                });
+
+                // Turnos de trabajo que empiezan hoy (con 45 min de margen previo para desplazarse)
+                state.workShifts.filter(w => w.date === dateStr).forEach(w => {
+                    const startM = timeToMinutes(w.startTime);
+                    const endM = isShiftOvernight(w.startTime, w.endTime) ? 24 * 60 : timeToMinutes(w.endTime);
+                    busy.push([Math.max(earliestWakeMins, startM - 45), endM]);
+                });
+
+                // Bloqueo nocturno final (desde las 22:30)
+                busy.push([22 * 60 + 30, 24 * 60]);
+
+                busy.sort((a, b) => a[0] - b[0]);
+
+                // Fusionar intervalos ocupados
+                const merged = [];
+                busy.forEach(b => {
+                    if (merged.length === 0 || b[0] > merged[merged.length - 1][1]) {
+                        merged.push([...b]);
+                    } else {
+                        merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], b[1]);
+                    }
+                });
+
+                // Extraer huecos libres de al menos 90 minutos (1.5h)
+                const dayFreeSlots = [];
+                for (let k = 0; k < merged.length - 1; k++) {
+                    const freeStart = merged[k][1];
+                    const freeEnd = merged[k + 1][0];
+                    const durationMins = freeEnd - freeStart;
+                    if (durationMins >= 90) {
+                        dayFreeSlots.push({
+                            start: minutesToTime(freeStart),
+                            end: minutesToTime(freeEnd),
+                            hours: Math.round((durationMins / 60) * 10) / 10
+                        });
+                    }
+                }
+
+                // Determinar qué examen está más próximo
+                const upcomingExams = state.exams
+                    .map(ex => ({ ...ex, daysLeft: Math.ceil((parseDateISO(ex.date) - d) / (1000 * 60 * 60 * 24)) }))
+                    .filter(ex => ex.daysLeft >= 0)
+                    .sort((a, b) => a.daysLeft - b.daysLeft);
+
+                const focusExam = upcomingExams[0] || null;
+                const focusSub = focusExam ? state.subjects.find(s => s.id === focusExam.subjectId) : null;
+
+                slots.push({
+                    dateStr,
+                    dateObj: d,
+                    dayLabel: i === 0 ? 'Hoy' : (i === 1 ? 'Mañana' : `${DAYS_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS_NAMES[d.getMonth()].slice(0, 3)}`),
+                    freeSlots: dayFreeSlots,
+                    sleepWarning,
+                    focusExam,
+                    focusSubjectName: focusSub ? focusSub.name : 'Repaso general'
+                });
+            }
+            return slots;
+        }
+
+        // =========================================================================
+        // RENDERIZADO GENERAL
+        // =========================================================================
+        function renderAll() {
+            const hasSubjects = state.subjects.length > 0;
+            document.getElementById('subject-count-badge').textContent = state.subjects.length;
+            document.getElementById('work-count-badge').textContent = state.workShifts.length;
+            document.getElementById('exam-count-badge').textContent = state.exams.length;
+
+            // Las pestañas de Turnos Trabajo y Exámenes IA siempre son accesibles
+            renderWorkView();
+            renderExamsView();
+
+            if (!hasSubjects && !['work', 'exams'].includes(state.currentTab)) {
+                document.getElementById('empty-state').classList.remove('hidden');
+                ['dashboard', 'calendar', 'subjects'].forEach(t => document.getElementById(`view-${t}`).classList.add('hidden'));
+                return;
+            }
+
+            document.getElementById('empty-state').classList.add('hidden');
+            ['dashboard', 'calendar', 'subjects', 'work', 'exams'].forEach(tab => {
+                const el = document.getElementById(`view-${tab}`);
+                if (tab === state.currentTab) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+
+            const allStats = state.subjects.map(calculateSubjectStats);
+            renderDashboard(allStats);
+            renderCalendar(allStats);
+            renderSubjectsView(allStats);
+            lucide.createIcons();
+        }
+
+        function setAiFilter(filter) {
+            state.aiFilter = filter;
+            document.querySelectorAll('.ai-pill').forEach(btn => {
+                btn.className = 'ai-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition-all';
+            });
+            const idxMap = { all: 0, rest: 1, optimal: 2, critical: 3 };
+            const pills = document.querySelectorAll('.ai-pill');
+            if (pills[idxMap[filter]]) {
+                pills[idxMap[filter]].className = 'ai-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-900 transition-all';
+            }
+            renderAll();
+        }
+
+        // --- VISTA 1: PANEL IA ---
+        function renderDashboard(allStats) {
+            let att = 0, abs = 0, margin = 0, conflicts = 0;
+            allStats.forEach(st => {
+                att += st.attended;
+                abs += st.absent;
+                margin += Math.max(0, st.remainingAbsences);
+                st.sessions.forEach(s => {
+                    if (s.dateObj >= TODAY && s.status === 'pending' && s.restAnalysis && s.restAnalysis.hasConflict) conflicts++;
+                });
+            });
+            const rate = (att + abs) > 0 ? Math.round((att / (att + abs)) * 100) : 100;
+            document.getElementById('kpi-global-rate').textContent = `${rate}%`;
+            document.getElementById('kpi-remaining-margin').textContent = margin;
+            document.getElementById('kpi-sleep-conflicts').textContent = conflicts;
+
+            const futureExams = state.exams
+                .map(ex => ({ ...ex, days: Math.ceil((parseDateISO(ex.date) - TODAY) / (1000 * 60 * 60 * 24)) }))
+                .filter(ex => ex.days >= 0)
+                .sort((a, b) => a.days - b.days);
+
+            document.getElementById('kpi-next-exam-days').textContent = futureExams.length > 0
+                ? (futureExams[0].days === 0 ? '¡Hoy!' : `${futureExams[0].days}d`)
+                : '--';
+
+            let recs = generateSmartRecommendations(allStats);
+            if (state.aiFilter !== 'all') recs = recs.filter(r => r.category === state.aiFilter);
+
+            const recEl = document.getElementById('smart-recommendations-list');
+            if (recs.length === 0) {
+                recEl.innerHTML = `<div class="bg-white/10 rounded-2xl p-4 border border-white/15 text-sm text-indigo-100">Sin alertas en este filtro. ¡Buen ritmo!</div>`;
+            } else {
+                recEl.innerHTML = recs.slice(0, 5).map(r => {
+                    const btnHtml = r.actionBtn ? `
+                        <button onclick="setSessionStatus('${r.actionBtn.subjectId}', '${r.actionBtn.dateStr}', 'absent', '${r.actionBtn.note.replace(/'/g, "\\'")}')"
+                            class="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shadow-sm">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                            <span>${r.actionBtn.label}</span>
+                        </button>` : '';
+                    return `
+                        <div class="bg-white/10 hover:bg-white/15 transition-colors rounded-2xl p-4 border border-white/15">
+                            <div class="flex items-start gap-3">
+                                <div class="p-2 rounded-xl ${r.badgeStyle} shrink-0 mt-0.5"><i data-lucide="${r.icon}" class="w-4 h-4"></i></div>
+                                <div class="flex-1 min-w-0">
+                                    <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md ${r.badgeStyle} mb-1">${r.badge}</span>
+                                    <h4 class="font-bold text-sm text-white">${r.title}</h4>
+                                    <p class="text-xs text-slate-200 mt-1 leading-relaxed">${r.desc}</p>
+                                    ${btnHtml}
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
+            const progEl = document.getElementById('subject-progress-list');
+            progEl.innerHTML = allStats.map(st => {
+                const pct = st.maxAllowedAbsences > 0 ? Math.min(100, Math.round((st.absent / st.maxAllowedAbsences) * 100)) : (st.absent > 0 ? 100 : 0);
+                const barColor = st.remainingAbsences <= 0 ? 'bg-rose-500' : (st.remainingAbsences === 1 ? 'bg-amber-500' : 'bg-emerald-500');
+                const pill = st.remainingAbsences <= 0
+                    ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700">${st.remainingAbsences} faltas</span>`
+                    : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">Puedes faltar ${st.remainingAbsences} más</span>`;
+
+                return `
+                    <div class="p-4 rounded-2xl border border-slate-100 bg-slate-50/60">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-3 rounded-full" style="background-color:${st.subject.color}"></span>
+                                <h4 class="font-bold text-slate-900 text-sm">${st.subject.name}</h4>
+                            </div>
+                            ${pill}
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center my-2.5 bg-white p-2 rounded-xl border border-slate-100 text-xs">
+                            <div><span class="text-slate-400">Asistidas:</span> <strong class="text-emerald-600">${st.attended}</strong></div>
+                            <div><span class="text-slate-400">Faltas:</span> <strong class="text-rose-600">${st.absent}/${st.maxAllowedAbsences}</strong></div>
+                            <div><span class="text-slate-400">% Actual:</span> <strong class="text-indigo-600">${st.currentAttendanceRate}%</strong></div>
+                        </div>
+                        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full transition-all" style="width:${pct}%"></div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            const allSess = [];
+            allStats.forEach(st => allSess.push(...st.sessions));
+            const winStart = new Date(TODAY); winStart.setDate(TODAY.getDate() - 2);
+            const winEnd = new Date(TODAY); winEnd.setDate(TODAY.getDate() + 12);
+            const listSess = allSess.filter(s => s.dateObj >= winStart && s.dateObj <= winEnd)
+                .sort((a, b) => a.dateObj - b.dateObj || a.startTime.localeCompare(b.startTime));
+
+            const quickEl = document.getElementById('quick-sessions-list');
+            const todayStr = formatDateISO(TODAY);
+            quickEl.innerHTML = listSess.length === 0
+                ? `<p class="text-sm text-slate-500 text-center py-8">Sin clases cercanas.</p>`
+                : listSess.map(s => {
+                    const isToday = s.dateStr === todayStr;
+                    const dLbl = isToday ? 'HOY' : `${DAYS_SHORT[s.dayOfWeek]} ${s.dateObj.getDate()} ${MONTHS_NAMES[s.dateObj.getMonth()].slice(0, 3)}`;
+                    return `
+                        <div class="p-3.5 rounded-2xl border ${isToday ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-100 bg-white'}">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${s.color}"></span>
+                                    <span class="font-bold text-sm text-slate-900 truncate">${s.subjectName}</span>
+                                </div>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0 ${isToday ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${dLbl} · ${s.startTime}</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button onclick="setSessionStatus('${s.subjectId}', '${s.dateStr}', 'attended')" class="py-1.5 rounded-xl text-xs font-semibold border ${s.status === 'attended' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'}">Asistí</button>
+                                <button onclick="setSessionStatus('${s.subjectId}', '${s.dateStr}', 'absent')" class="py-1.5 rounded-xl text-xs font-semibold border ${s.status === 'absent' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50'}">Falté</button>
+                                <button onclick="setSessionStatus('${s.subjectId}', '${s.dateStr}', 'justified')" class="py-1.5 rounded-xl text-xs font-semibold border ${s.status === 'justified' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'}">Justif.</button>
+                            </div>
+                        </div>`;
+                }).join('');
+        }
+
+        // --- VISTA 2: CALENDARIO MENSUAL ---
+        function renderCalendar(allStats) {
+            document.getElementById('calendar-month-title').textContent = `${MONTHS_NAMES[state.calendarMonth]} ${state.calendarYear}`;
+
+            const filtersEl = document.getElementById('calendar-subject-filters');
+            filtersEl.innerHTML = [
+                `<button onclick="setCalendarFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 ${state.calendarFilterSubjectId === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">Todo</button>`,
+                ...state.subjects.map(sub => `
+                    <button onclick="setCalendarFilter('${sub.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 flex items-center gap-1.5 border ${state.calendarFilterSubjectId === sub.id ? 'bg-indigo-50 border-indigo-300 text-indigo-900' : 'bg-white border-slate-200 text-slate-600'}">
+                        <span class="w-2 h-2 rounded-full" style="background-color:${sub.color}"></span>
+                        <span>${sub.name}</span>
+                    </button>`)
+            ].join('');
+
+            const sessMap = {};
+            allStats.forEach(st => {
+                if (state.calendarFilterSubjectId !== 'all' && st.subject.id !== state.calendarFilterSubjectId) return;
+                st.sessions.forEach(s => {
+                    if (!sessMap[s.dateStr]) sessMap[s.dateStr] = [];
+                    sessMap[s.dateStr].push(s);
+                });
+            });
+
+            const shiftMap = {};
+            state.workShifts.forEach(w => {
+                if (!shiftMap[w.date]) shiftMap[w.date] = [];
+                shiftMap[w.date].push(w);
+            });
+
+            const first = new Date(state.calendarYear, state.calendarMonth, 1);
+            const daysCount = new Date(state.calendarYear, state.calendarMonth + 1, 0).getDate();
+            let startPad = first.getDay() - 1;
+            if (startPad < 0) startPad = 6;
+
+            let html = '';
+            for (let i = 0; i < startPad; i++) {
+                html += `<div class="min-h-[100px] sm:min-h-[130px] bg-slate-50/60 rounded-2xl border border-slate-100 p-1.5"></div>`;
+            }
+
+            const todayStr = formatDateISO(TODAY);
+            for (let day = 1; day <= daysCount; day++) {
+                const dt = new Date(state.calendarYear, state.calendarMonth, day);
+                const dStr = formatDateISO(dt);
+                const isToday = dStr === todayStr;
+                const dSess = (sessMap[dStr] || []).sort((a, b) => a.startTime.localeCompare(b.startTime));
+                const dShifts = shiftMap[dStr] || [];
+                const dExams = state.exams.filter(ex => ex.date === dStr);
+
+                const sHtml = dSess.map(s => {
+                    const dot = s.status === 'attended' ? 'bg-emerald-500' : (s.status === 'absent' ? 'bg-rose-500' : (s.status === 'justified' ? 'bg-amber-500' : 'bg-slate-300'));
+                    return `<div class="text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded mb-1 flex items-center justify-between gap-1 truncate bg-white border border-slate-200/80" style="border-left:3px solid ${s.color}">
+                        <span class="truncate font-medium">${s.startTime} ${s.subjectName}</span>
+                        <span class="w-2 h-2 rounded-full shrink-0 ${dot}"></span>
+                    </div>`;
+                }).join('');
+
+                const wHtml = dShifts.map(w => `
+                    <div class="text-[10px] px-1.5 py-0.5 rounded mb-1 truncate font-semibold bg-slate-800 text-amber-300">
+                        ${isShiftOvernight(w.startTime, w.endTime) ? '🌙' : '💼'} ${w.startTime}-${w.endTime}
+                    </div>`).join('');
+
+                const eHtml = dExams.map(ex => `
+                    <div class="text-[10px] px-1.5 py-0.5 rounded mb-1 truncate font-bold bg-rose-100 text-rose-800">
+                        ★ ${ex.title}
+                    </div>`).join('');
+
+                html += `
+                    <div onclick="openSessionModal('${dStr}')" class="min-h-[105px] sm:min-h-[135px] rounded-2xl border p-1.5 sm:p-2 cursor-pointer transition-all ${isToday ? 'bg-indigo-50/40 border-indigo-400 ring-2 ring-indigo-100' : 'bg-white border-slate-200/80 hover:border-indigo-300'}">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white' : 'text-slate-700'}">${day}</span>
+                        </div>
+                        <div class="space-y-0.5 overflow-y-auto max-h-[95px]">${eHtml}${sHtml}${wHtml}</div>
+                    </div>`;
+            }
+            document.getElementById('calendar-grid').innerHTML = html;
+        }
+
+        // --- VISTA 3: ASIGNATURAS ---
+        function renderSubjectsView(allStats) {
+            const grid = document.getElementById('subjects-grid');
+            grid.innerHTML = allStats.map(st => {
+                const sub = st.subject;
+                return `
+                    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-3.5 h-10 rounded-full" style="background-color:${sub.color}"></div>
+                                    <div>
+                                        <h3 class="font-bold text-lg text-slate-900">${sub.name}</h3>
+                                        <span class="text-xs text-slate-500">${st.totalSessions} sesiones</span>
+                                    </div>
+                                </div>
+                                <div class="flex gap-1">
+                                    <button onclick="openSubjectModal('${sub.id}')" class="p-2 text-slate-400 hover:text-indigo-600 rounded-xl"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                    <button onclick="askDeleteSubject('${sub.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-xl"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                </div>
+                            </div>
+                            <div class="space-y-2 text-sm text-slate-600 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                                <div class="font-medium text-slate-800">${sub.days.sort().map(d => DAYS_NAMES[d]).join(', ')}</div>
+                                <div class="text-xs">${sub.startTime} - ${sub.endTime}</div>
+                                <div class="text-xs font-semibold text-indigo-700">Margen restante: ${st.remainingAbsences} de ${st.maxAllowedAbsences} faltas</div>
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        // --- VISTA 4: CUADRÍCULA SEMANAL DE TURNOS (LUNES A DOMINGO) ---
+        function selectShiftPreset(preset) {
+            state.activeShiftPreset = preset;
+            document.querySelectorAll('.shift-preset-btn').forEach(b => {
+                b.className = 'shift-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all';
+            });
+            const activeBtn = document.getElementById(`preset-${preset}`);
+            if (activeBtn) {
+                activeBtn.className = 'shift-preset-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-amber-300 ring-2 ring-amber-400 transition-all';
+            }
+
+            if (preset === 'night') {
+                document.getElementById('active-shift-start').value = '17:00';
+                document.getElementById('active-shift-end').value = '01:00';
+                document.getElementById('active-shift-label').value = 'Turno Noche';
+            } else if (preset === 'afternoon') {
+                document.getElementById('active-shift-start').value = '15:00';
+                document.getElementById('active-shift-end').value = '23:00';
+                document.getElementById('active-shift-label').value = 'Turno Tarde';
+            } else if (preset === 'morning') {
+                document.getElementById('active-shift-start').value = '08:00';
+                document.getElementById('active-shift-end').value = '14:00';
+                document.getElementById('active-shift-label').value = 'Turno Mañana';
+            }
+        }
+
+        function changeWorkWeek(delta) {
+            state.workWeekOffset += delta;
+            renderWorkView();
+            lucide.createIcons();
+        }
+
+        function resetWorkWeekToCurrent() {
+            state.workWeekOffset = 0;
+            renderWorkView();
+            lucide.createIcons();
+        }
+
+        function renderWorkView() {
+            const grid = document.getElementById('weekly-work-grid');
+            const labelEl = document.getElementById('work-week-range-label');
+            if (!grid || !labelEl) return;
+
+            const monday = getMondayOfWeek(TODAY, state.workWeekOffset);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+
+            labelEl.textContent = `Semana del ${monday.getDate()} ${MONTHS_NAMES[monday.getMonth()].slice(0, 3)} al ${sunday.getDate()} ${MONTHS_NAMES[sunday.getMonth()].slice(0, 3)} ${sunday.getFullYear()}`;
+
+            // Orden explícito de Lunes a Domingo (índices 1..6 y 0)
+            const orderedDayIndices = [1, 2, 3, 4, 5, 6, 0];
+            const todayStr = formatDateISO(TODAY);
+
+            grid.innerHTML = orderedDayIndices.map((dow, idx) => {
+                const dayDate = new Date(monday);
+                dayDate.setDate(monday.getDate() + idx);
+                const dStr = formatDateISO(dayDate);
+                const isToday = dStr === todayStr;
+                const shiftsOfDay = state.workShifts.filter(w => w.date === dStr);
+
+                // Clases programadas ese día como referencia visual
+                const classesOfDay = [];
+                state.subjects.forEach(sub => {
+                    if (sub.days.includes(dow) && dStr >= sub.startDate && dStr <= sub.endDate) {
+                        classesOfDay.push(`${sub.startTime} ${sub.name}`);
+                    }
+                });
+
+                const shiftsHtml = shiftsOfDay.map(w => {
+                    const over = isShiftOvernight(w.startTime, w.endTime);
+                    return `
+                        <div class="p-2 rounded-xl ${over ? 'bg-slate-900 text-amber-300' : 'bg-amber-100 text-amber-950'} text-xs font-bold flex items-center justify-between gap-1 shadow-xs" onclick="event.stopPropagation()">
+                            <span class="truncate">${over ? '🌙' : '💼'} ${w.startTime}-${w.endTime}</span>
+                            <button onclick="deleteWorkShift('${w.id}')" class="p-0.5 rounded hover:bg-black/15" title="Quitar turno">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>`;
+                }).join('');
+
+                const classesHtml = classesOfDay.length > 0
+                    ? `<div class="mt-2 pt-2 border-t border-slate-100 space-y-1">
+                         <div class="text-[10px] font-bold uppercase text-indigo-500">Clases:</div>
+                         ${classesOfDay.map(c => `<div class="text-[10px] text-slate-600 truncate">• ${c}</div>`).join('')}
+                       </div>`
+                    : '';
+
+                return `
+                    <div onclick="quickAddShiftToDate('${dStr}')"
+                         class="rounded-2xl border p-3.5 min-h-[175px] flex flex-col justify-between cursor-pointer transition-all group
+                         ${isToday ? 'border-indigo-400 bg-indigo-50/30 ring-2 ring-indigo-100' : 'border-slate-200 bg-white hover:border-amber-400 hover:shadow-sm'}">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <div>
+                                    <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">${DAYS_NAMES[dow]}</div>
+                                    <div class="text-sm font-bold ${isToday ? 'text-indigo-700' : 'text-slate-900'}">${dayDate.getDate()} ${MONTHS_NAMES[dayDate.getMonth()].slice(0, 3)}</div>
+                                </div>
+                                <span class="w-7 h-7 rounded-xl bg-slate-100 group-hover:bg-amber-400 group-hover:text-slate-950 flex items-center justify-center text-slate-600 transition-colors" title="Añadir turno este día">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                </span>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                ${shiftsHtml || `<div class="text-[11px] text-slate-400 italic py-2">Sin turno · Clic para añadir</div>`}
+                            </div>
+
+                            ${classesHtml}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function quickAddShiftToDate(dateStr) {
+            const startTime = document.getElementById('active-shift-start').value || '17:00';
+            const endTime = document.getElementById('active-shift-end').value || '01:00';
+            const label = document.getElementById('active-shift-label').value.trim();
+
+            state.workShifts.push({
+                id: 'wrk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                date: dateStr,
+                startTime,
+                endTime,
+                endsNextDay: isShiftOvernight(startTime, endTime),
+                label
+            });
+
+            saveToStorage();
+            renderAll();
+            showToast(`Turno ${startTime}-${endTime} añadido el ${dateStr}`, 'success');
+        }
+
+        function copyCurrentWeekToNextWeeks(numWeeks = 4) {
+            const monday = getMondayOfWeek(TODAY, state.workWeekOffset);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            const mStart = formatDateISO(monday);
+            const mEnd = formatDateISO(sunday);
+
+            const currentWeekShifts = state.workShifts.filter(w => w.date >= mStart && w.date <= mEnd);
+            if (currentWeekShifts.length === 0) {
+                showToast('La semana actual no tiene turnos para copiar.', 'warning');
+                return;
+            }
+
+            let added = 0;
+            for (let wStep = 1; wStep <= numWeeks; wStep++) {
+                currentWeekShifts.forEach(s => {
+                    const origDate = parseDateISO(s.date);
+                    const targetDate = new Date(origDate);
+                    targetDate.setDate(origDate.getDate() + wStep * 7);
+                    const tStr = formatDateISO(targetDate);
+
+                    const exists = state.workShifts.some(ex => ex.date === tStr && ex.startTime === s.startTime && ex.endTime === s.endTime);
+                    if (!exists) {
+                        state.workShifts.push({
+                            ...s,
+                            id: 'wrk_cp_' + Date.now() + '_' + added,
+                            date: tStr
+                        });
+                        added++;
+                    }
+                });
+            }
+
+            saveToStorage();
+            renderAll();
+            showToast(`¡Se copiaron ${added} turnos a las próximas ${numWeeks} semanas!`, 'success');
+        }
+
+        function deleteWorkShift(id) {
+            state.workShifts = state.workShifts.filter(w => w.id !== id);
+            saveToStorage();
+            renderAll();
+            showToast('Turno eliminado', 'info');
+        }
+
+        function clearAllWorkShifts() {
+            state.workShifts = [];
+            saveToStorage();
+            renderAll();
+            showToast('Turnos laborales eliminados', 'info');
+        }
+
+        // Importación CSV / Google Sheets / ICS / Texto
+        function parseShiftsFromText(rawText) {
+            let count = 0;
+            if (rawText.includes('BEGIN:VCALENDAR')) {
+                rawText.split('BEGIN:VEVENT').slice(1).forEach((ev, idx) => {
+                    const sM = ev.match(/DTSTART[^:]*:(\d{8})T(\d{4})/);
+                    const eM = ev.match(/DTEND[^:]*:(\d{8})T(\d{4})/);
+                    const sumM = ev.match(/SUMMARY:(.*)/);
+                    if (sM && eM) {
+                        const dateStr = `${sM[1].slice(0, 4)}-${sM[1].slice(4, 6)}-${sM[1].slice(6, 8)}`;
+                        const startTime = `${sM[2].slice(0, 2)}:${sM[2].slice(2, 4)}`;
+                        const endTime = `${eM[2].slice(0, 2)}:${eM[2].slice(2, 4)}`;
+                        state.workShifts.push({
+                            id: 'ics_' + Date.now() + '_' + idx,
+                            date: dateStr, startTime, endTime,
+                            endsNextDay: isShiftOvernight(startTime, endTime),
+                            label: sumM ? sumM[1].trim() : 'Importado ICS'
+                        });
+                        count++;
+                    }
+                });
+                return count;
+            }
+
+            rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach((line, idx) => {
+                let dateStr = null;
+                const iso = line.match(/(\d{4}-\d{2}-\d{2})/);
+                const eu = line.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+                if (iso) dateStr = iso[1];
+                else if (eu) dateStr = `${eu[3]}-${eu[2]}-${eu[1]}`;
+
+                const times = line.match(/(\d{1,2}:\d{2})/g);
+                if (dateStr && times && times.length >= 2) {
+                    const startTime = times[0].padStart(5, '0');
+                    const endTime = times[1].padStart(5, '0');
+                    state.workShifts.push({
+                        id: 'imp_' + Date.now() + '_' + idx,
+                        date: dateStr, startTime, endTime,
+                        endsNextDay: isShiftOvernight(startTime, endTime),
+                        label: 'Importado'
+                    });
+                    count++;
+                }
+            });
+            return count;
+        }
+
+        async function syncFromGoogleLink() {
+            const url = document.getElementById('gdrive-url-input').value.trim();
+            if (!url) {
+                showToast('Pega un enlace público de Google Sheets o CSV', 'warning');
+                return;
+            }
+            let fetchUrl = url;
+            const m = url.match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            if (m) fetchUrl = `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv`;
+
+            try {
+                const res = await fetch(fetchUrl);
+                if (!res.ok) throw new Error();
+                const txt = await res.text();
+                const n = parseShiftsFromText(txt);
+                if (n > 0) {
+                    saveToStorage(); renderAll();
+                    showToast(`¡Sincronizados ${n} turnos!`, 'success');
+                } else {
+                    showToast('No se encontraron filas válidas (Fecha, Entrada, Salida).', 'warning');
+                }
+            } catch {
+                showToast('No se pudo leer el enlace directamente por CORS. Descárgalo como .CSV y súbelo aquí.', 'warning');
+            }
+        }
+
+        function handleWorkFileUpload(ev) {
+            const file = ev.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const n = parseShiftsFromText(e.target.result);
+                if (n > 0) {
+                    saveToStorage(); renderAll();
+                    showToast(`Importados ${n} turnos desde ${file.name}`, 'success');
+                } else {
+                    showToast('Archivo sin turnos válidos.', 'warning');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function fillSamplePasteText() {
+            const d1 = new Date(TODAY); d1.setDate(TODAY.getDate() + 1);
+            const d2 = new Date(TODAY); d2.setDate(TODAY.getDate() + 3);
+            document.getElementById('work-paste-area').value = `${formatDateISO(d1)}, 17:00, 01:00\n${formatDateISO(d2)}, 15:00, 23:00`;
+        }
+
+        function parsePastedShifts() {
+            const txt = document.getElementById('work-paste-area').value;
+            const n = parseShiftsFromText(txt);
+            if (n > 0) {
+                document.getElementById('work-paste-area').value = '';
+                saveToStorage(); renderAll();
+                showToast(`Se añadieron ${n} turnos`, 'success');
+            } else {
+                showToast('Usa el formato: YYYY-MM-DD, HH:MM, HH:MM', 'warning');
+            }
+        }
+
+        // --- VISTA 5: EXÁMENES Y HUECOS DE ESTUDIO IA ---
+        function renderExamsView() {
+            const countdownEl = document.getElementById('exams-countdown-list');
+            const slotsEl = document.getElementById('ai-study-slots-list');
+            if (!countdownEl || !slotsEl) return;
+
+            const enrichedExams = state.exams.map(ex => {
+                const sub = state.subjects.find(s => s.id === ex.subjectId);
+                const daysLeft = Math.ceil((parseDateISO(ex.date) - TODAY) / (1000 * 60 * 60 * 24));
+                return { ...ex, subName: sub ? sub.name : 'Asignatura', subColor: sub ? sub.color : '#64748b', daysLeft };
+            }).sort((a, b) => a.daysLeft - b.daysLeft);
+
+            if (enrichedExams.length === 0) {
+                countdownEl.innerHTML = `<p class="text-xs text-slate-500 bg-slate-50 p-4 rounded-2xl border border-slate-100 text-center">No hay exámenes registrados todavía. Pulsa "Añadir Examen / Prueba".</p>`;
+            } else {
+                countdownEl.innerHTML = enrichedExams.map(ex => {
+                    const isPast = ex.daysLeft < 0;
+                    const badgeStyle = isPast
+                        ? 'bg-slate-100 text-slate-500'
+                        : (ex.daysLeft <= 3 ? 'bg-rose-100 text-rose-700' : (ex.daysLeft <= 7 ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700'));
+                    const daysText = isPast ? 'Realizado' : (ex.daysLeft === 0 ? '¡HOY!' : `Quedan ${ex.daysLeft} ${ex.daysLeft === 1 ? 'día' : 'días'}`);
+
+                    return `
+                        <div class="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${ex.subColor}"></span>
+                                    <span class="text-xs font-bold text-slate-500 truncate">${ex.subName}</span>
+                                </div>
+                                <h4 class="font-bold text-slate-900 text-sm truncate">${ex.title}</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">Fecha: ${ex.date} · Carga: ${ex.weight === 'alta' ? 'Alta' : 'Media'}</p>
+                            </div>
+                            <div class="flex flex-col items-end gap-2 shrink-0">
+                                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${badgeStyle}">${daysText}</span>
+                                <button onclick="deleteExam('${ex.id}')" class="text-[11px] text-slate-400 hover:text-rose-600">Eliminar</button>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
+            // Franjas ideales de estudio IA para los próximos 7 días
+            const dailySlots = computeDailyStudySlots(7);
+            slotsEl.innerHTML = dailySlots.map(day => {
+                const slotsBadges = day.freeSlots.length > 0
+                    ? day.freeSlots.map(sl => `
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-400/15 border border-emerald-400/30 text-emerald-200 text-xs font-bold">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-300"></i>
+                            <span>${sl.start} - ${sl.end} (${sl.hours}h)</span>
+                        </span>`).join('')
+                    : `<span class="text-xs text-slate-400 italic">Agenda muy ajustada este día (prioriza descansar o repasar 30 min).</span>`;
+
+                const focusText = day.focusExam
+                    ? `Enfoque sugerido: <strong>${day.focusExam.title}</strong> (${day.focusSubjectName}, en ${day.focusExam.daysLeft}d)`
+                    : `Enfoque sugerido: <strong>${day.focusSubjectName}</strong>`;
+
+                return `
+                    <div class="p-4 rounded-2xl bg-white/10 border border-white/15 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-sm font-bold text-white">${day.dayLabel}</span>
+                            <span class="text-xs text-indigo-200">${focusText}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">${slotsBadges}</div>
+                        ${day.sleepWarning ? `<p class="text-[11px] text-amber-300 flex items-center gap-1.5 pt-1"><i data-lucide="moon" class="w-3.5 h-3.5"></i> ${day.sleepWarning}</p>` : ''}
+                    </div>`;
+            }).join('');
+        }
+
+        function openExamModal() {
+            if (state.subjects.length === 0) {
+                showToast('Añade primero al menos una asignatura', 'warning');
+                switchTab('subjects');
+                return;
+            }
+            const sel = document.getElementById('exam-subject-id');
+            sel.innerHTML = state.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+            document.getElementById('exam-title').value = '';
+            document.getElementById('exam-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeExamModal() {
+            document.getElementById('exam-modal').classList.add('hidden');
+        }
+
+        function saveExam(e) {
+            e.preventDefault();
+            const subjectId = document.getElementById('exam-subject-id').value;
+            const title = document.getElementById('exam-title').value.trim();
+            const date = document.getElementById('exam-date').value;
+            const weight = document.getElementById('exam-weight').value;
+
+            state.exams.push({ id: 'ex_' + Date.now(), subjectId, title, date, weight });
+            saveToStorage();
+            closeExamModal();
+            renderAll();
+            showToast('Examen añadido a la cuenta regresiva IA', 'success');
+        }
+
+        function deleteExam(id) {
+            state.exams = state.exams.filter(ex => ex.id !== id);
+            saveToStorage();
+            renderAll();
+            showToast('Examen eliminado', 'info');
+        }
+
+        // =========================================================================
+        // MODALES DE ASIGNATURA Y DÍA
+        // =========================================================================
+        function openSubjectModal(subjectId = null) {
+            document.getElementById('subject-form').reset();
+            setDefaultFormDates();
+            toggleRuleInput();
+
+            if (subjectId) {
+                const sub = state.subjects.find(s => s.id === subjectId);
+                if (!sub) return;
+                document.getElementById('modal-subject-title').textContent = 'Editar Asignatura';
+                document.getElementById('subject-id').value = sub.id;
+                document.getElementById('subject-name').value = sub.name;
+                document.getElementById('subject-color').value = sub.color;
+                document.querySelectorAll('input[name="days"]').forEach(cb => { cb.checked = sub.days.includes(Number(cb.value)); });
+                document.getElementById('subject-start-time').value = sub.startTime;
+                document.getElementById('subject-end-time').value = sub.endTime;
+                document.getElementById('subject-start-date').value = sub.startDate;
+                document.getElementById('subject-end-date').value = sub.endDate;
+                document.getElementById('subject-rule-type').value = sub.ruleType;
+                document.getElementById('subject-min-percentage').value = sub.minPercentage;
+                document.getElementById('percentage-display').textContent = sub.minPercentage + '%';
+                document.getElementById('subject-max-absences').value = sub.maxAbsences;
+                toggleRuleInput();
+            } else {
+                document.getElementById('modal-subject-title').textContent = 'Nueva Asignatura';
+                document.getElementById('subject-id').value = '';
+                document.querySelectorAll('input[name="days"]')[0].checked = true;
+                document.querySelectorAll('input[name="days"]')[2].checked = true;
+            }
+
+            document.getElementById('subject-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeSubjectModal() {
+            document.getElementById('subject-modal').classList.add('hidden');
+        }
+
+        function toggleRuleInput() {
+            const t = document.getElementById('subject-rule-type').value;
+            if (t === 'percentage') {
+                document.getElementById('rule-percentage-box').classList.remove('hidden');
+                document.getElementById('rule-max-box').classList.add('hidden');
+            } else {
+                document.getElementById('rule-percentage-box').classList.add('hidden');
+                document.getElementById('rule-max-box').classList.remove('hidden');
+            }
+        }
+
+        function saveSubject(e) {
+            e.preventDefault();
+            const days = Array.from(document.querySelectorAll('input[name="days"]:checked')).map(cb => Number(cb.value));
+            if (days.length === 0) {
+                showToast('Selecciona al menos un día de clase', 'warning');
+                return;
+            }
+            const startDate = document.getElementById('subject-start-date').value;
+            const endDate = document.getElementById('subject-end-date').value;
+            if (startDate > endDate) {
+                showToast('La fecha de fin debe ser posterior a la de inicio', 'warning');
+                return;
+            }
+
+            const existingId = document.getElementById('subject-id').value;
+            const obj = {
+                id: existingId || ('sub_' + Date.now()),
+                name: document.getElementById('subject-name').value.trim(),
+                color: document.getElementById('subject-color').value,
+                days,
+                startTime: document.getElementById('subject-start-time').value,
+                endTime: document.getElementById('subject-end-time').value,
+                startDate,
+                endDate,
+                ruleType: document.getElementById('subject-rule-type').value,
+                minPercentage: Number(document.getElementById('subject-min-percentage').value),
+                maxAbsences: Number(document.getElementById('subject-max-absences').value)
+            };
+
+            if (existingId) {
+                const idx = state.subjects.findIndex(s => s.id === existingId);
+                if (idx !== -1) state.subjects[idx] = obj;
+            } else {
+                state.subjects.push(obj);
+            }
+
+            saveToStorage();
+            closeSubjectModal();
+            renderAll();
+            showToast('Asignatura guardada y calendario actualizado', 'success');
+        }
+
+        function askDeleteSubject(id) {
+            state.subjectToDelete = id;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            document.getElementById('confirm-delete-btn').onclick = () => {
+                state.subjects = state.subjects.filter(s => s.id !== id);
+                state.exams = state.exams.filter(ex => ex.subjectId !== id);
+                Object.keys(state.records).forEach(k => { if (k.startsWith(id + '_')) delete state.records[k]; });
+                state.subjectToDelete = null;
+                document.getElementById('confirm-modal').classList.add('hidden');
+                saveToStorage();
+                renderAll();
+                showToast('Asignatura eliminada', 'info');
+            };
+            lucide.createIcons();
+        }
+
+        function closeConfirmModal() {
+            state.subjectToDelete = null;
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function openSessionModal(dateStr) {
+            const dt = parseDateISO(dateStr);
+            document.getElementById('session-modal-date').textContent = `${DAYS_NAMES[dt.getDay()]}, ${dt.getDate()} de ${MONTHS_NAMES[dt.getMonth()]}`;
+
+            const shiftsToday = state.workShifts.filter(w => w.date === dateStr);
+            document.getElementById('session-modal-work-context').innerHTML = shiftsToday.length > 0
+                ? `<div class="p-3 rounded-2xl bg-slate-900 text-amber-300 text-xs font-semibold">Turnos laborales hoy: ${shiftsToday.map(w => `${w.startTime}-${w.endTime}`).join(', ')}</div>`
+                : '';
+
+            const allStats = state.subjects.map(calculateSubjectStats);
+            const daySess = [];
+            allStats.forEach(st => st.sessions.forEach(s => { if (s.dateStr === dateStr) daySess.push(s); }));
+
+            const listEl = document.getElementById('session-modal-list');
+            listEl.innerHTML = daySess.length === 0
+                ? `<p class="text-sm text-slate-500 text-center py-6">Sin clases este día.</p>`
+                : daySess.map(s => `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full" style="background-color:${s.color}"></span>
+                                <strong class="text-sm text-slate-900">${s.subjectName}</strong>
+                            </div>
+                            <span class="text-xs text-slate-500">${s.startTime}-${s.endTime}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="setSessionStatus('${s.subjectId}', '${s.dateStr}', 'attended')" class="py-1.5 rounded-xl text-xs font-bold border ${s.status === 'attended' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}">Asistí</button>
+                            <button onclick="setSessionStatus('${s.subjectId}', '${s.dateStr}', 'absent')" class="py-1.5 rounded-xl text-xs font-bold border ${s.status === 'absent' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200'}">Falté</button>
+                            <button onclick="setSessionStatus('${s.subjectId}', '${s.dateStr}', 'justified')" class="py-1.5 rounded-xl text-xs font-bold border ${s.status === 'justified' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-700 border-slate-200'}">Justif.</button>
+                        </div>
+                    </div>`).join('');
+
+            document.getElementById('session-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeSessionModal() {
+            document.getElementById('session-modal').classList.add('hidden');
+        }
+
+        function setSessionStatus(subjectId, dateStr, status, note = null) {
+            const key = `${subjectId}_${dateStr}`;
+            const cur = state.records[key] || { status: 'pending', note: '', isExam: false };
+            const nextStatus = (cur.status === status && note === null) ? 'pending' : status;
+            state.records[key] = { status: nextStatus, note: note !== null ? note : cur.note, isExam: cur.isExam };
+            saveToStorage();
+            renderAll();
+            if (!document.getElementById('session-modal').classList.contains('hidden')) openSessionModal(dateStr);
+            showToast(nextStatus === 'absent' ? 'Falta registrada' : (nextStatus === 'attended' ? 'Asistencia registrada' : 'Estado actualizado'), nextStatus === 'absent' ? 'warning' : 'success');
+        }
+
+        function switchTab(tab) {
+            state.currentTab = tab;
+            document.querySelectorAll('.nav-btn').forEach(b => b.className = 'nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all');
+            const desk = document.getElementById(`nav-${tab}`);
+            if (desk) desk.className = 'nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+
+            document.querySelectorAll('.mob-nav-btn').forEach(b => b.className = 'mob-nav-btn flex-1 min-w-[64px] flex flex-col items-center py-1.5 rounded-lg text-[10px] sm:text-[11px] font-medium text-slate-500');
+            const mob = document.getElementById(`mob-nav-${tab}`);
+            if (mob) mob.className = 'mob-nav-btn flex-1 min-w-[64px] flex flex-col items-center py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-indigo-600 bg-indigo-50/70';
+
+            renderAll();
+        }
+
+        function changeMonth(delta) {
+            state.calendarMonth += delta;
+            if (state.calendarMonth > 11) { state.calendarMonth = 0; state.calendarYear++; }
+            else if (state.calendarMonth < 0) { state.calendarMonth = 11; state.calendarYear--; }
+            renderAll();
+        }
+
+        function goToToday() {
+            state.calendarYear = TODAY.getFullYear();
+            state.calendarMonth = TODAY.getMonth();
+            renderAll();
+        }
+
+        function setCalendarFilter(id) {
+            state.calendarFilterSubjectId = id;
+            renderAll();
+        }
+
+        function showToast(msg, type = 'success') {
+            const box = document.getElementById('toast-container');
+            const div = document.createElement('div');
+            const bg = type === 'success' ? 'bg-emerald-600 text-white' : (type === 'warning' ? 'bg-amber-600 text-white' : 'bg-slate-900 text-white');
+            div.className = `${bg} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold fade-in pointer-events-auto`;
+            div.textContent = msg;
+            box.appendChild(div);
+            setTimeout(() => {
+                div.style.opacity = '0';
+                div.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => div.remove(), 250);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
